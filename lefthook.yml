@@ -1,0 +1,22 @@
+# Lefthook configuration for angou/security-laravel
+# Install once per machine: brew install lefthook
+# Install per clone: lefthook install
+
+pre-commit:
+  parallel: true
+  commands:
+    scan-secrets:
+      run: |
+        if git diff --cached --name-only --diff-filter=ACMR | xargs -I{} grep -l -E "(sk_live_|sk_test_|pk_live_|pk_test_|whsec_|re_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ango_(test|live)_|xox[bpars]-[0-9]{10,}|ghp_[A-Za-z0-9]{36,}|github_pat_)" {} 2>/dev/null | grep -vE "\.(md|env\.example|env\.dist|env\.sample)$"; then
+          echo "ERROR: Possible secret detected in staged files. Aborting commit."
+          exit 1
+        fi
+
+    pint:
+      glob: "src/**/*.php"
+      run: |
+        if [ -d vendor/bin ] && [ -f vendor/bin/pint ]; then
+          ./vendor/bin/pint --test {staged_files}
+        else
+          echo "Pint not installed (run composer install). Skipping."
+        fi
